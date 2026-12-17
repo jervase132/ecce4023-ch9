@@ -1,0 +1,47 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "priv": {
+      "$code": {
+        "pinHash": {
+          ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length === 64"
+        },
+        "owners": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('priv').child($code).child('pinHash').val()"
+          }
+        }
+      }
+    },
+    "sessions": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && root.child('priv').child($code).child('owners').child(auth.uid).exists()"
+        },
+        "state": {
+          ".write": "auth != null && root.child('priv').child($code).child('owners').child(auth.uid).exists()"
+        },
+        "joined": {
+          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+        },
+        "online": {
+          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+        },
+        "votes": {
+          "$qid": {
+            ".write": "auth != null && root.child('priv').child($code).child('owners').child(auth.uid).exists()",
+            "$round": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('sessions').child($code).child('state').child('polls').child($qid).child('status').val() === 'open' && root.child('sessions').child($code).child('state').child('polls').child($qid).child('round').val() === $round",
+                ".validate": "!newData.exists() || newData.hasChild('v')"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
